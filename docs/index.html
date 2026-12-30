@@ -1,0 +1,60 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Still Life, in Motion · Fatima Mubasher</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f9f4e9;color:#342219;max-width:1320px;padding:0 5%;font:16px/1.6 system-ui}nav,footer,.controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:20px 0}nav,footer,small{font:12px monospace;letter-spacing:1px}a,em,small{color:#a03718}main,section{display:grid;grid-template-columns:38% 58%;gap:4%;align-items:center;border-top:1px solid #c9baa4;padding:42px 0}h1,h2{font:normal clamp(55px,6.6vw,92px)/.98 Georgia;letter-spacing:-.055em;margin:22px 0}h2{font-size:clamp(34px,4vw,60px)}p{max-width:54ch}button{border:1px solid #baa78f;border-radius:30px;background:transparent;color:inherit;font:600 13px system-ui;padding:10px 14px;cursor:pointer}button[aria-pressed=true],button:hover{background:#483024;color:white}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#stage{height:clamp(345px,40vw,550px);background:#422516;border-radius:28px;overflow:hidden;color:white}#stage p{padding:28px}input{accent-color:#a03718;width:100%}label{font-size:14px}footer{border-top:1px solid #c9baa4}#caption{font-size:14px;color:#654e42} @media(max-width:800px){main,section{display:block;padding:25px 0}h1{font-size:14vw}#stage{height:95vw;max-height:500px;margin-top:25px}.controls{justify-content:start;gap:6px}button{padding:9px 11px}}
+</style>
+<nav><b>✳ FATIMA MUBASHER</b><a href="https://github.com/fatimamubasherr/still-life-opengl-graphic-visualization">OPENGL PROJECT ↗</a></nav>
+<main><div><small>FIELD NOTES &nbsp; / &nbsp; COMPUTER GRAPHICS</small><h1>Still Life,<br><em>in Motion.</em></h1><p>From above, the rim of a basket is just a circle. Tilt the camera and suddenly I have to decide how deep the basket is, how thick the rim should be and what’s holding up the oranges.</p><p>My starting point was a single overhead photograph. My favorite way to check the scene is to leave that view.</p><small>INTERACTIVE WEBGL RECONSTRUCTION</small></div>
+<div><div id=stage><p>This viewer needs WebGL. See the original renders in the GitHub project above.</p></div>
+<div class=controls><button id=pers aria-pressed=true>Perspective</button><button id=topview aria-pressed=false>Overhead</button><button id=wire aria-pressed=false>Wireframe</button><button id=reset>Reset ↺</button></div>
+<label for=light>Key light &nbsp; · &nbsp; move the light around the table</label><input id=light type=range min=-180 max=180 value=-45><div id=caption>Drag to orbit. Scroll or use + and − to zoom. Arrow keys rotate the focused scene.</div></div></main>
+<section><div><small>01 &nbsp; / &nbsp; GEOMETRY</small><h2>Where the edges matter</h2></div><div><p>Switch on wireframe. The basket lip needs a rounded profile because it changes the silhouette. A torus gives me that curve. For the grain on the tabletop and the weave of the burlap, a texture on a plane does the work.</p><p>The lemon and lime start with the same sphere. Stretching one axis, changing the color and letting a highlight travel across the surface makes them read differently.</p></div></section>
+<section><div><small>02 &nbsp; / &nbsp; LIGHT</small><h2>Follow the highlight</h2></div><div><p>Move the warm key light and watch the bright spot slide over the fruit. That’s the specular component of Phong shading. Diffuse light describes the curve more broadly. Ambient light keeps detail visible on the far side.</p><p>My original OpenGL scene used keyboard movement, mouse look and two projection modes. This Three.js study recreates the composition from my design notes with procedural textures, new placements and an orbit camera. The original renders are in the repository.</p></div></section>
+<footer>FATIMA MUBASHER &nbsp; / &nbsp; 2026 <a href="https://github.com/fatimamubasherr/still-life-opengl-graphic-visualization/blob/main/cs330FINAL.docx">Design reflection ↗</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const T=THREE,$=x=>document.getElementById(x),stage=$('stage'),r=new T.WebGLRenderer({antialias:true}),s=new T.Scene(),c=r.domElement;
+c.tabIndex=0;c.setAttribute('aria-label','Interactive fruit basket. Rotate with arrow keys.');r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+let seed=42;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function fabric(kind){
+ const a=document.createElement('canvas');a.width=a.height=1024;const ctx=a.getContext('2d'),im=ctx.createImageData(1024,1024);
+ for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
+ let i=4*(1024*y+x),v=y+6*Math.sin(x*.014+y*.028)+4*Math.sin(x*.04+y*.03);
+ let n=kind===0?16*Math.sin(v*.42)+6*Math.sin(v*2)+16*Math.sin(v*.087)+(y%128<2?-60:0):kind===1?16*Math.sin(x*1.57)+18*Math.sin(y*1.57)+8*Math.sin(x*.78+y*.78):28*Math.sin(y*.32)+16*Math.sin(x*.16)*Math.cos(y*.16)+9*Math.sin(y*2);
+ n+=24*(rand()-.5);let rgb=[[135,75,45],[208,171,123],[180,103,46]][kind];for(let j=0;j<3;j++)im.data[i+j]=rgb[j]+n;im.data[i+3]=255}
+ ctx.putImageData(im,0,0);let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
+}
+function mesh(g,color,x,y,z,map=null,shine=14){
+ let m=new T.Mesh(g,new T.MeshPhongMaterial({color,map,shininess:shine,specular:shine>20?0x655247:0x15100b}));m.position.set(x,y,z);s.add(m);m.receiveShadow=true;m.castShadow=true;return m
+}
+function plane(w,d,y,turn,k){let m=mesh(new T.PlaneGeometry(w,d),0xffffff,0,y,0,fabric(k));m.rotation.order='YXZ';m.rotation.x=-Math.PI/2;m.rotation.y=turn;m.castShadow=false}
+plane(45,45,0,0,0);plane(6.7,5.3,.015,-.31,1);
+let weave=fabric(2);mesh(new T.CylinderGeometry(1.85,1.43,.81,44,1,true),0xffffff,0,.43,0,weave);
+s.children.at(-1).material.side=T.DoubleSide;mesh(new T.CylinderGeometry(1.62,1.48,.39,44),0x643817,0,.24,0);
+for(let i=0;i<3;i++)mesh(new T.TorusGeometry(1.84-i*.05,i===0?.096:.037,10,64),0xffffff,0,.87-i*.098,0,weave).rotation.x=Math.PI/2;
+const ball=new T.SphereGeometry(1,24,16);
+function fruit(x,y,z,a,b,d,col,tilt=0){let f=mesh(ball,col,x,y,z,null,36);f.scale.set(a,b,d);f.rotation.z=tilt;return f}
+for(let i=0;i<7;i++){let u=i*2*Math.PI/7;fruit(1.18*Math.cos(u),1.15,1.18*Math.sin(u),.51,.48,.51,[0xe86512,0xff9822,0x86ab24,0xec5911,0xffbf20,0xef8218,0xb42813][i])}
+fruit(-.39,1.32,-.17,.62,.54,.58,0xfa7313);fruit(.4,1.64,.22,.65,.42,.43,0xffdb37,-.4);fruit(-.5,1.81,.52,.44,.34,.36,0x87b325,.3);
+for(let i=0;i<11;i++)fruit(-1.02+.31*(i%4),1.59+.21*Math.floor(i/4),-.84+.26*Math.floor(i/4),.19,.2,.19,i%2?0x52203f:0x351c39);
+fruit(2.04,.43,1.24,.56,.42,.39,0xffca26);fruit(-1.8,.35,1.47,.43,.34,.36,0x94b331);
+for(let i=0;i<3;i++)fruit(.66+i*.39,.19,2.13+.22*Math.sin(i*4),.18,.18,.18,0x481d39);
+const key=new T.DirectionalLight(0xffe2b6,2.3);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.015;
+const fill=new T.DirectionalLight(0xffeeee,.55);fill.position.set(1,3,-4);s.add(key,fill,new T.AmbientLight(0xfff2ec,.8));
+let az,el,zoom,ortho,wire;
+function draw(){
+ const w=stage.clientWidth,h=stage.clientHeight,k=w/h;r.setSize(w,h,false);
+ let size=3.35/zoom/Math.min(k,1),cam=ortho?new T.OrthographicCamera(-size*k,size*k,size,-size,.1,80):new T.PerspectiveCamera(39,k,.1,80);
+ let dist=9.6/zoom/Math.min(1,k);cam.position.set(dist*Math.sin(az)*Math.cos(el),.6+dist*Math.sin(el),dist*Math.cos(az)*Math.cos(el));cam.lookAt(0,.6,0);
+ let u=Number($('light').value)*Math.PI/180;key.position.set(5*Math.sin(u),6,5*Math.cos(u));
+ s.children.filter(o=>o.isMesh).forEach((o,i)=>o.material.wireframe=wire&&i>1);
+ for(let [id,v] of [['pers',!ortho],['topview',ortho],['wire',wire]])$(id).setAttribute('aria-pressed',v);
+ r.render(s,cam)
+}
+function home(){az=.35;el=.69;zoom=1;ortho=false;wire=false;$('light').value=-45;draw()}
+function move(a,b,z){az+=a;el=Math.min(1.5707,Math.max(.36,el+b));zoom=Math.max(.8,Math.min(1.65,zoom*z));if(a||b)ortho=false;draw()}
+$('topview').onclick=()=>{ortho=true;el=1.5707;az=0;draw()};$('pers').onclick=()=>{ortho=false;el=.69;az=.35;draw()};$('wire').onclick=()=>{wire=!wire;draw()};$('reset').onclick=home;$('light').oninput=draw;
+let pt;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pt=[e.clientX,e.clientY]};c.onlostpointercapture=()=>pt=null;c.onpointermove=e=>{if(pt){move((pt[0]-e.clientX)*.01,(e.clientY-pt[1])*.01,1);pt=[e.clientX,e.clientY]}};
+c.onwheel=e=>{e.preventDefault();move(0,0,e.deltaY>0?.94:1.06)};
+c.onkeydown=e=>{const keys={ArrowRight:[.12,0,1],ArrowLeft:[-.12,0,1],ArrowUp:[0,.12,1],ArrowDown:[0,-.12,1],'+':[0,0,1.1],'-':[0,0,.9]};if(keys[e.key]){e.preventDefault();move(...keys[e.key])}};
+stage.replaceChildren(c);window.onresize=draw;home()
+</script></html>
